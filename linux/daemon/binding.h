@@ -1,5 +1,5 @@
 /*
- * binding.h - 操作に割り当てるキーの書式（"ctrl+alt+right" か "exec:<コマンド>"）の解析
+ * binding.h - 操作に割り当てるキーの書式（"ctrl+alt+right" か "exec:<команда>"）の解析
  *
  * /dev にも Linux のヘッダーにも依存しないので、どこでも単体テストできる。
  * キーコードは Linux の input-event-codes.h の値（ABI として固定）。

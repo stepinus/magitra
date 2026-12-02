@@ -130,7 +130,7 @@ static void SendEnable(MAGITRA_DEVICE *d)
     if (MtpGetEnableReport(d->transport, &report, &length) == MTP_OK && length <= sizeof(buf)) {
         memcpy(buf, report, length);
         if (ioctl(d->mt_fd, HIDIOCSFEATURE(length), buf) < 0) {
-            fprintf(stderr, "magitrad: 有効化レポートを送れませんでした: %s\n", strerror(errno));
+            fprintf(stderr, "magitrad: не удалось отправить отчёт включения: %s\n", strerror(errno));
         }
     }
 }
@@ -161,7 +161,7 @@ int DeviceOpen(MAGITRA_DEVICE *d)
 
     d->mt_fd = OpenHidraw(mt->num);
     if (d->mt_fd < 0) {
-        fprintf(stderr, "magitrad: /dev/hidraw%d を開けません: %s\n", mt->num, strerror(errno));
+        fprintf(stderr, "magitrad: не удалось открыть /dev/hidraw%d: %s\n", mt->num, strerror(errno));
         return -1;
     }
     d->kind = mt->bus == 0x0003 ? DEVICE_USB : DEVICE_BT;
@@ -191,7 +191,7 @@ void DeviceEnsureEnabled(MAGITRA_DEVICE *d)
     now = NowMs();
     if (now - d->last_enable_ms < 3000) return;
     if (!d->enable_warned) {
-        fprintf(stderr, "magitrad: 接続から 3 秒たってもフレームが来ません。有効化レポートを送り直します\n");
+        fprintf(stderr, "magitrad: за 3 с после подключения нет кадров, повторяю отчёт включения\n");
         d->enable_warned = 1;
     }
     d->last_enable_ms = now;
@@ -268,7 +268,7 @@ void DeviceGrabScan(MAGITRA_DEVICE *d)
         fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) continue;
         if (ioctl(fd, EVIOCGRAB, (void *)1) < 0) {
-            fprintf(stderr, "magitrad: %s を占有できません: %s\n", path, strerror(errno));
+            fprintf(stderr, "magitrad: не удалось занять %s: %s\n", path, strerror(errno));
             close(fd);
             continue;
         }

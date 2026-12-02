@@ -47,12 +47,12 @@ class Tray {
 public:
     Tray()
     {
-        QAction *settings = m_menu.addAction(QStringLiteral("設定…"));
-        QAction *launcher = m_menu.addAction(QStringLiteral("ランチャーを開く"));
-        m_pause = m_menu.addAction(QStringLiteral("一時停止"));
-        QAction *haptic = m_menu.addAction(QStringLiteral("振動を試す"));
+        QAction *settings = m_menu.addAction(QStringLiteral("Настройки…"));
+        QAction *launcher = m_menu.addAction(QStringLiteral("Открыть лаунчер"));
+        m_pause = m_menu.addAction(QStringLiteral("Пауза"));
+        QAction *haptic = m_menu.addAction(QStringLiteral("Проверить вибрацию"));
         m_menu.addSeparator();
-        QAction *quit = m_menu.addAction(QStringLiteral("終了（一時停止して閉じる）"));
+        QAction *quit = m_menu.addAction(QStringLiteral("Выход (пауза и закрыть)"));
 
         QObject::connect(settings, &QAction::triggered, qApp, [this] { showSettings(); });
         QObject::connect(launcher, &QAction::triggered, qApp, [this] { showLauncher(); });
@@ -133,13 +133,13 @@ private:
         m_link.ensureConnected();
         const AgentClient::Status st = m_client.status();
         QString text;
-        if (!st.running) text = QStringLiteral("常駐サービスに接続できません");
-        else if (st.paused) text = QStringLiteral("一時停止中");
-        else if (st.connected == QLatin1String("usb")) text = QStringLiteral("USB で接続中");
-        else if (st.connected == QLatin1String("bt")) text = QStringLiteral("Bluetooth で接続中");
-        else text = QStringLiteral("未接続");
+        if (!st.running) text = QStringLiteral("Нет связи со службой");
+        else if (st.paused) text = QStringLiteral("На паузе");
+        else if (st.connected == QLatin1String("usb")) text = QStringLiteral("Подключено по USB");
+        else if (st.connected == QLatin1String("bt")) text = QStringLiteral("Подключено по Bluetooth");
+        else text = QStringLiteral("Не подключено");
         m_paused = st.running && st.paused;
-        m_pause->setText(m_paused ? QStringLiteral("再開") : QStringLiteral("一時停止"));
+        m_pause->setText(m_paused ? QStringLiteral("Продолжить") : QStringLiteral("Пауза"));
         m_pause->setEnabled(st.running);
         m_icon.setToolTip(QStringLiteral("MAGITRA: ") + text);
 
@@ -175,7 +175,7 @@ int main(int argc, char *argv[])
      * root で起動すると、何も知らされないまま動かないので、起動しない
      */
     if (geteuid() == 0) {
-        std::fputs("magitra-gui: root では起動しません。ログインしているユーザーのまま（sudo を付けずに）起動してください\n", stderr);
+        std::fputs("magitra-gui: не запускается от root. Запускайте от своего пользователя (без sudo)\n", stderr);
         return 1;
     }
     QApplication app(argc, argv);

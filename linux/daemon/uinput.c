@@ -46,7 +46,7 @@ static int Create(const char *name, int pointer)
     int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
 
     if (fd < 0) {
-        fprintf(stderr, "magitrad: /dev/uinput を開けません: %s\n", strerror(errno));
+        fprintf(stderr, "magitrad: не удалось открыть /dev/uinput: %s\n", strerror(errno));
         return -1;
     }
     if (ioctl(fd, UI_SET_EVBIT, EV_KEY) < 0) goto fail;
@@ -73,7 +73,7 @@ static int Create(const char *name, int pointer)
     return fd;
 
 fail:
-    fprintf(stderr, "magitrad: 仮想デバイス %s を作れません: %s\n", name, strerror(errno));
+    fprintf(stderr, "magitrad: не удалось создать виртуальное устройство %s: %s\n", name, strerror(errno));
     close(fd);
     return -1;
 }

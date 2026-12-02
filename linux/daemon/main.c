@@ -90,7 +90,7 @@ static void LogFrame(const MTP_FRAME *f)
 
 static void LogEvent(const MTP_EVENT *ev)
 {
-    static const char *dirs[] = { "左", "右", "上", "下" };
+    static const char *dirs[] = { "влево", "вправо", "вверх", "вниз" };
     switch (ev->type) {
     case MTP_EVENT_MOVE: fprintf(stderr, "[event] move dx=%d dy=%d\n", ev->dx, ev->dy); break;
     case MTP_EVENT_BUTTON:
@@ -98,7 +98,7 @@ static void LogEvent(const MTP_EVENT *ev)
         break;
     case MTP_EVENT_SCROLL: fprintf(stderr, "[event] scroll h=%d v=%d\n", ev->dx, ev->dy); break;
     case MTP_EVENT_FORCE: fprintf(stderr, "[event] force\n"); break;
-    case MTP_EVENT_SWIPE: fprintf(stderr, "[event] swipe %d本指 %s\n", ev->fingers, dirs[ev->direction & 3]); break;
+    case MTP_EVENT_SWIPE: fprintf(stderr, "[event] свайп %d пальцами %s\n", ev->fingers, dirs[ev->direction & 3]); break;
     case MTP_EVENT_FLING: fprintf(stderr, "[event] fling h=%d/s v=%d/s\n", ev->dx, ev->dy); break;
     case MTP_EVENT_TOUCH: fprintf(stderr, "[event] touch\n"); break;
     case MTP_EVENT_ZOOM: fprintf(stderr, "[event] zoom %d\n", ev->dy); break;
@@ -256,8 +256,8 @@ void ActionForward(int action)
         }
     }
     if (g_log || sent == 0) {
-        fprintf(stderr, "magitrad: 操作 %d をトレイに頼みました（%d 個）%s\n", action, sent,
-            sent == 0 ? "。トレイ（magitra-gui）がつながっていないので何も起きない" : "");
+        fprintf(stderr, "magitrad: действие %d передано трею (%d подписчиков)%s\n", action, sent,
+            sent == 0 ? ". Трей (magitra-gui) не подключён — ничего не произойдёт" : "");
     }
 }
 
@@ -266,7 +266,7 @@ static void Disconnect(void)
     ReleaseAll();
     DeviceClose(&g_dev);
     MtpGestureInit(&g_gesture, &g_cfg);
-    fprintf(stderr, "magitrad: トラックパッドが切断されました\n");
+    fprintf(stderr, "magitrad: трекпад отключён\n");
 }
 
 static void HandleFrame(const MTP_FRAME *f)
@@ -284,7 +284,7 @@ static void OnRetryTimer(void)
     if (g_dev.kind == DEVICE_NONE) {
         if (DeviceOpen(&g_dev) != 0) return;
         MtpGestureInit(&g_gesture, &g_cfg);
-        fprintf(stderr, "magitrad: トラックパッドに接続しました（%s）\n", g_dev.kind == DEVICE_USB ? "USB" : "Bluetooth");
+        fprintf(stderr, "magitrad: подключился к трекпаду (%s)\n", g_dev.kind == DEVICE_USB ? "USB" : "Bluetooth");
     }
     DeviceEnsureEnabled(&g_dev);
     if (!g_paused) DeviceGrabScan(&g_dev);
@@ -352,7 +352,7 @@ static void Command(CLIENT *client, char *line, char *reply, size_t size)
             g_dev.kind == DEVICE_USB ? "usb" : (g_dev.kind == DEVICE_BT ? "bt" : "none"), g_paused);
     } else if (strcmp(line, "SUBSCRIBE") == 0) {
         client->subscribed = 1;
-        if (g_log) fprintf(stderr, "magitrad: トレイが操作の知らせを受け取り始めました（uid=%u）\n", (unsigned)client->uid);
+        if (g_log) fprintf(stderr, "magitrad: трей начал принимать уведомления о действиях (uid=%u)\n", (unsigned)client->uid);
         snprintf(reply, size, "OK");
     } else {
         snprintf(reply, size, "ERR unknown command");
@@ -375,7 +375,7 @@ static void CloseClient(CLIENT *c)
 static void ResetForUserChange(void)
 {
     int i;
-    fprintf(stderr, "magitrad: ログイン中のユーザー・セッションが変わりました（uid=%ld）。設定を既定に戻します\n", g_active_uid);
+    fprintf(stderr, "magitrad: сменился активный пользователь/сессия (uid=%ld), сбрасываю настройки к значениям по умолчанию\n", g_active_uid);
     ReleaseAll();
     MagitraSettingsDefaults(&g_set);
     ApplySettings();
@@ -398,7 +398,7 @@ static void ConfigLine(CLIENT *c, const char *line, char *reply, size_t size)
             MagitraSettingsParse(&g_set, c->config != NULL ? c->config : "");
             ApplySettings();
             if (g_log) {
-                fprintf(stderr, "magitrad: 設定を受け取りました（Profile=%s TaskView=%s ShowDesktop=%s）\n", g_set.profile,
+                fprintf(stderr, "magitrad: получены настройки (Profile=%s TaskView=%s ShowDesktop=%s)\n", g_set.profile,
                     MagitraSettingsBinding(&g_set, MAGITRA_ACTION_TASK_VIEW), MagitraSettingsBinding(&g_set, MAGITRA_ACTION_SHOW_DESKTOP));
             }
             snprintf(reply, size, "OK");
@@ -477,7 +477,7 @@ static void OnAccept(void)
     int i;
     if (fd < 0) return;
     if (!PeerAuthorized(fd, &uid)) {
-        fprintf(stderr, "magitrad: 接続を断りました（uid=%u、seat0 のアクティブなユーザー=%ld）\n", (unsigned)uid, ActiveUid());
+        fprintf(stderr, "magitrad: соединение отклонено (uid=%u, активный пользователь seat0=%ld)\n", (unsigned)uid, ActiveUid());
         send(fd, "ERR denied\n", 11, MSG_NOSIGNAL);
         close(fd);
         return;
@@ -487,7 +487,7 @@ static void OnAccept(void)
             g_clients[i].fd = fd;
             g_clients[i].len = 0;
             g_clients[i].uid = uid;
-            if (g_log) fprintf(stderr, "magitrad: クライアントがつながりました（uid=%u）\n", (unsigned)uid);
+            if (g_log) fprintf(stderr, "magitrad: клиент подключился (uid=%u)\n", (unsigned)uid);
             return;
         }
     }
@@ -508,7 +508,7 @@ static int Listen(void)
     probe = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (probe >= 0) {
         if (connect(probe, (struct sockaddr *)&addr, sizeof(addr)) == 0) {
-            fprintf(stderr, "magitrad: すでに動いています\n");
+            fprintf(stderr, "magitrad: уже запущен\n");
             close(probe);
             return -1;
         }
@@ -528,7 +528,7 @@ static int Listen(void)
         if (slash != NULL && slash != dir) {
             *slash = '\0';
             if (mkdir(dir, 0755) != 0 && errno != EEXIST) {
-                fprintf(stderr, "magitrad: %s を作れません: %s\n", dir, strerror(errno));
+                fprintf(stderr, "magitrad: не удалось создать %s: %s\n", dir, strerror(errno));
             }
         }
     }
@@ -537,7 +537,7 @@ static int Listen(void)
     if (g_listen_fd < 0) return -1;
     old = umask(0); /* ソケットは 0666。誰が使えるかは接続ごとに確かめる */
     if (bind(g_listen_fd, (struct sockaddr *)&addr, sizeof(addr)) != 0 || listen(g_listen_fd, 4) != 0) {
-        fprintf(stderr, "magitrad: %s を待ち受けできません: %s\n", g_sock_path, strerror(errno));
+        fprintf(stderr, "magitrad: не удалось слушать %s: %s\n", g_sock_path, strerror(errno));
         umask(old);
         close(g_listen_fd);
         g_listen_fd = -1;
@@ -572,14 +572,14 @@ int main(int argc, char **argv)
             g_log = 1;
         } else if (strcmp(argv[i], "--socket") == 0 && i + 1 < argc) {
             if (snprintf(g_sock_path, sizeof(g_sock_path), "%s", argv[++i]) >= (int)sizeof(g_sock_path)) {
-                fprintf(stderr, "magitrad: ソケットのパスが長すぎます\n");
+                fprintf(stderr, "magitrad: слишком длинный путь сокета\n");
                 return 2;
             }
         } else if (strcmp(argv[i], "--version") == 0) {
             printf("magitrad %s\n", VERSION);
             return 0;
         } else {
-            fprintf(stderr, "使い方: magitrad [--log] [--socket <path>] [--version]\n");
+            fprintf(stderr, "Использование: magitrad [--log] [--socket <path>] [--version]\n");
             return 2;
         }
     }
@@ -611,7 +611,7 @@ int main(int argc, char **argv)
     MtpGestureInit(&g_gesture, &g_cfg);
     RefreshActive();
     if (sd_login_monitor_new("session", &g_login_mon) < 0) {
-        fprintf(stderr, "magitrad: ログインの変化を監視できません。1 秒ごとの確認だけで動きます\n");
+        fprintf(stderr, "magitrad: не удалось следить за сменой сессии, работаю с опросом раз в секунду\n");
         g_login_mon = NULL;
     }
 

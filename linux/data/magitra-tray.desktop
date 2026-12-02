@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=MAGITRA
-Comment=Magic Trackpad のトレイアイコン
+Comment=Иконка Magic Trackpad в трее
 Exec=magitra-gui
 Icon=magitra
 Terminal=false

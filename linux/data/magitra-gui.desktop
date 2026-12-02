@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=MAGITRA 設定
+Name=MAGITRA Настройки
 Name[ja]=MAGITRA 設定
-Comment=Magic Trackpad の設定
+Name[ru]=MAGITRA Настройки
+Comment=Настройки Magic Trackpad
 Exec=magitra-gui --settings
 Icon=magitra
 Terminal=false

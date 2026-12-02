@@ -60,29 +60,29 @@ QString launchItem(const Gui::LauncherItem &item)
 {
     if (item.kind == QLatin1String("command")) {
         return QProcess::startDetached(QStringLiteral("/bin/sh"), { QStringLiteral("-c"), item.target })
-                   ? QString() : QStringLiteral("コマンドを実行できません");
+                   ? QString() : QStringLiteral("Не удалось выполнить команду");
     }
     if (item.kind == QLatin1String("url")) {
-        return QDesktopServices::openUrl(QUrl(item.target)) ? QString() : QStringLiteral("開けません");
+        return QDesktopServices::openUrl(QUrl(item.target)) ? QString() : QStringLiteral("Не удалось открыть");
     }
-    if (!QFileInfo::exists(item.target)) return QStringLiteral("見つかりません（") + item.target + QStringLiteral("）");
+    if (!QFileInfo::exists(item.target)) return QStringLiteral("не найден (") + item.target + QStringLiteral("）");
     if (item.kind == QLatin1String("folder")) {
-        return QDesktopServices::openUrl(QUrl::fromLocalFile(item.target)) ? QString() : QStringLiteral("開けません");
+        return QDesktopServices::openUrl(QUrl::fromLocalFile(item.target)) ? QString() : QStringLiteral("Не удалось открыть");
     }
     /* app: .desktop ファイル。gio があればそれに任せる。なければ Exec を自分で起動する */
     if (!QStandardPaths::findExecutable(QStringLiteral("gio")).isEmpty()) {
         return QProcess::startDetached(QStringLiteral("gio"), { QStringLiteral("launch"), item.target })
-                   ? QString() : QStringLiteral("起動できません");
+                   ? QString() : QStringLiteral("Не удалось запустить");
     }
     const QStringList args = Gui::execArguments(Gui::readDesktopEntry(item.target).exec);
-    if (args.isEmpty()) return QStringLiteral("起動するコマンドがありません");
-    return QProcess::startDetached(args.first(), args.mid(1)) ? QString() : QStringLiteral("起動できません");
+    if (args.isEmpty()) return QStringLiteral("Нет команды для запуска");
+    return QProcess::startDetached(args.first(), args.mid(1)) ? QString() : QStringLiteral("Не удалось запустить");
 }
 
 LauncherWindow::LauncherWindow(bool standalone, QWidget *parent)
     : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool), m_standalone(standalone)
 {
-    setWindowTitle(QStringLiteral("MAGITRA ランチャー"));
+    setWindowTitle(QStringLiteral("Лаунчер MAGITRA"));
     setAttribute(Qt::WA_TranslucentBackground);
     setFixedWidth(6 * 112 + 44);
 
@@ -103,7 +103,7 @@ LauncherWindow::LauncherWindow(bool standalone, QWidget *parent)
     auto *lay = new QVBoxLayout(panel);
     lay->setContentsMargins(22, 20, 22, 20);
     m_search = new QLineEdit(panel);
-    m_search->setPlaceholderText(QStringLiteral("名前で絞り込む（矢印キーで選んで Enter）"));
+    m_search->setPlaceholderText(QStringLiteral("Фильтр по имени (стрелки для выбора, Enter)"));
     m_search->installEventFilter(this);
     lay->addWidget(m_search);
 
@@ -124,7 +124,7 @@ LauncherWindow::LauncherWindow(bool standalone, QWidget *parent)
     m_message->setWordWrap(true);
     lay->addWidget(m_message);
 
-    m_settings = new QPushButton(QStringLiteral("設定を開く"), panel);
+    m_settings = new QPushButton(QStringLiteral("Открыть настройки"), panel);
     lay->addWidget(m_settings, 0, Qt::AlignLeft);
 
     connect(m_search, &QLineEdit::textChanged, this, [this] { filter(); });
@@ -188,16 +188,16 @@ void LauncherWindow::filter()
         auto *w = new QListWidgetItem(launcherIcon(it), it.name, m_list);
         w->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
         w->setSizeHint(QSize(104, 100));
-        w->setToolTip(it.builtIn ? QStringLiteral("既定のブラウザー（") + it.target + QStringLiteral("）") : it.target);
+        w->setToolTip(it.builtIn ? QStringLiteral("Браузер по умолчанию (") + it.target + QStringLiteral("）") : it.target);
         m_filtered << i;
     }
     if (m_list->count() > 0) m_list->setCurrentRow(0);
     if (!m_showingError) {
         QString text;
         if (m_registeredCount == 0 && q.isEmpty()) {
-            text = QStringLiteral("設定画面の「ランチャー」で、よく使うアプリ・フォルダー・URL を追加できます。");
+            text = QStringLiteral("В разделе «Лаунчер» можно добавить часто используемые приложения, папки и URL.");
         } else if (m_filtered.isEmpty()) {
-            text = QStringLiteral("「") + q + QStringLiteral("」に合うものはありません。");
+            text = QStringLiteral("「") + q + QStringLiteral("» ничего не найдено.");
         }
         m_message->setText(text);
         m_message->setVisible(!text.isEmpty());
@@ -214,7 +214,7 @@ void LauncherWindow::launchRow(int row)
         return;
     }
     m_showingError = true;
-    m_message->setText(QStringLiteral("「") + item.name + QStringLiteral("」を起動できませんでした: ") + error);
+    m_message->setText(QStringLiteral("「") + item.name + QStringLiteral("» не удалось запустить: ") + error);
     m_message->setVisible(true);
 }
 

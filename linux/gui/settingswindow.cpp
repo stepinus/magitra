@@ -24,7 +24,7 @@
 
 #include "launcherwindow.h"
 
-static const char *const kFooterText = "設定は変えた瞬間に保存され、常駐アプリにすぐ反映されます。";
+static const char *const kFooterText = "Настройки сохраняются сразу и применяются без перезапуска.";
 
 static QLabel *textLabel(const QString &text, bool dim = false)
 {
@@ -36,7 +36,7 @@ static QLabel *textLabel(const QString &text, bool dim = false)
 
 static QString multiplier(int v)
 {
-    return QStringLiteral("%1 倍").arg(std::pow(2.0, (v - 50) / 25.0), 0, 'f', 2);
+    return QStringLiteral("%1×").arg(std::pow(2.0, (v - 50) / 25.0), 0, 'f', 2);
 }
 
 static QString plain(int v)
@@ -46,7 +46,7 @@ static QString plain(int v)
 
 SettingsWindow::SettingsWindow(QWidget *parent) : QWidget(parent)
 {
-    setWindowTitle(QStringLiteral("MAGITRA 設定"));
+    setWindowTitle(QStringLiteral("Настройки MAGITRA"));
     setWindowIcon(QIcon(QStringLiteral(":/magitra.png")));
     resize(900, 640);
     setMinimumSize(720, 480);
@@ -66,7 +66,7 @@ SettingsWindow::SettingsWindow(QWidget *parent) : QWidget(parent)
     f.setBold(true);
     title->setFont(f);
     side->addWidget(title);
-    side->addWidget(textLabel(QStringLiteral("Magic Trackpad の設定"), true));
+    side->addWidget(textLabel(QStringLiteral("Настройки Magic Trackpad"), true));
     m_nav = new QListWidget;
     m_nav->setFixedWidth(180);
     side->addWidget(m_nav, 1);
@@ -140,12 +140,12 @@ QWidget *SettingsWindow::sliderRow(const QString &name, const QString &left, con
     auto *value = new QLabel;
     value->setMinimumWidth(70);
     value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    auto *reset = new QPushButton(QStringLiteral("既定"));
+    auto *reset = new QPushButton(QStringLiteral("По умолчанию"));
     auto refresh = [=] {
         const int v = slider->value();
         value->setText(text(v));
         reset->setEnabled(v != spec->def);
-        reset->setToolTip(QStringLiteral("既定値（") + text(spec->def) + QStringLiteral("）に戻す"));
+        reset->setToolTip(QStringLiteral("По умолчанию (") + text(spec->def) + QStringLiteral(") сбросить"));
     };
     refresh();
     connect(slider, &QSlider::valueChanged, this, [=](int v) {
@@ -195,80 +195,80 @@ QWidget *SettingsWindow::actionPicker(const QString &name)
 
 void SettingsWindow::pointerPage()
 {
-    QVBoxLayout *p = newPage(QStringLiteral("ポインター"), QStringLiteral("ポインターとスクロール"),
-                             QStringLiteral("指 1 本でのポインター移動と、2 本指でのスクロール・拡大縮小の感じを調整します。"));
+    QVBoxLayout *p = newPage(QStringLiteral("Указатель"), QStringLiteral("Указатель и прокрутка"),
+                             QStringLiteral("Настройка движения указателя одним пальцем и прокрутки/масштаба двумя."));
 
     auto *pointer = new QVBoxLayout;
-    pointer->addWidget(sliderRow(QStringLiteral("PointerSpeed"), QStringLiteral("遅い"), QStringLiteral("速い"), multiplier));
-    pointer->addWidget(new QLabel(QStringLiteral("加速（速く動かすほど遠くへ動く度合い）")));
-    pointer->addWidget(sliderRow(QStringLiteral("PointerAccel"), QStringLiteral("なし"), QStringLiteral("強い"),
+    pointer->addWidget(sliderRow(QStringLiteral("PointerSpeed"), QStringLiteral("Медленно"), QStringLiteral("Быстро"), multiplier));
+    pointer->addWidget(new QLabel(QStringLiteral("Ускорение (насколько дальше уходит указатель при быстром движении)")));
+    pointer->addWidget(sliderRow(QStringLiteral("PointerAccel"), QStringLiteral("Нет"), QStringLiteral("Сильно"),
                                  [](int v) { return QString::number(v / 10.0, 'f', 1); }));
-    p->addWidget(card(QStringLiteral("ポインターの速さ"),
-                      QStringLiteral("中央が既定の速さです。25 目盛り動かすごとに 2 倍（半分）になります。"), pointer));
+    p->addWidget(card(QStringLiteral("Скорость указателя"),
+                      QStringLiteral("Центр — скорость по умолчанию. Каждые 25 делений удваивают (или вдвое уменьшают) её."), pointer));
 
     auto *scroll = new QVBoxLayout;
-    scroll->addWidget(sliderRow(QStringLiteral("ScrollSpeed"), QStringLiteral("遅い"), QStringLiteral("速い"), multiplier));
-    scroll->addWidget(toggle(QStringLiteral("ナチュラルスクロール（Mac と同じ向き。内容が指と同じ向きに動く）"), QStringLiteral("NaturalScroll")));
-    p->addWidget(card(QStringLiteral("スクロール"), QString(), scroll));
+    scroll->addWidget(sliderRow(QStringLiteral("ScrollSpeed"), QStringLiteral("Медленно"), QStringLiteral("Быстро"), multiplier));
+    scroll->addWidget(toggle(QStringLiteral("Натуральная прокрутка (как в Mac: содержимое движется за пальцами)"), QStringLiteral("NaturalScroll")));
+    p->addWidget(card(QStringLiteral("Прокрутка"), QString(), scroll));
 
     auto *inertia = new QVBoxLayout;
-    inertia->addWidget(toggle(QStringLiteral("慣性スクロール"), QStringLiteral("Inertia")));
-    inertia->addWidget(new QLabel(QStringLiteral("滑る長さ")));
-    inertia->addWidget(sliderRow(QStringLiteral("InertiaGlide"), QStringLiteral("短い"), QStringLiteral("長い"),
-                                 [](int v) { return QStringLiteral("%1 秒").arg(0.4 * std::pow(2.0, (v - 50) / 50.0), 0, 'f', 2); }));
-    p->addWidget(card(QStringLiteral("慣性スクロール"),
-                      QStringLiteral("2 本指で払って離すと、その勢いでしばらくスクロールが続きます。どこかに触れると止まります。"), inertia));
+    inertia->addWidget(toggle(QStringLiteral("Инерционная прокрутка"), QStringLiteral("Inertia")));
+    inertia->addWidget(new QLabel(QStringLiteral("Длина скольжения")));
+    inertia->addWidget(sliderRow(QStringLiteral("InertiaGlide"), QStringLiteral("Коротко"), QStringLiteral("Долго"),
+                                 [](int v) { return QStringLiteral("%1 с").arg(0.4 * std::pow(2.0, (v - 50) / 50.0), 0, 'f', 2); }));
+    p->addWidget(card(QStringLiteral("Инерционная прокрутка"),
+                      QStringLiteral("Свайп двумя пальцами с отпусканием продолжает прокрутку по инерции. Касание её останавливает."), inertia));
 
     auto *pinch = new QVBoxLayout;
-    pinch->addWidget(toggle(QStringLiteral("ピンチで拡大・縮小する"), QStringLiteral("Pinch")));
-    pinch->addWidget(new QLabel(QStringLiteral("2 本指でダブルタップ（押し込まずに軽く 2 回たたく）")));
+    pinch->addWidget(toggle(QStringLiteral("Масштабирование пинчем"), QStringLiteral("Pinch")));
+    pinch->addWidget(new QLabel(QStringLiteral("Двойной тап двумя пальцами (два лёгких касания без продавливания)")));
     pinch->addWidget(actionPicker(QStringLiteral("TwoFingerDoubleTap")));
-    pinch->addWidget(new QLabel(QStringLiteral("ダブルタップの間隔")));
-    pinch->addWidget(sliderRow(QStringLiteral("DoubleTapInterval"), QStringLiteral("速くたたく"), QStringLiteral("ゆっくりでもよい"),
-                               [](int v) { return QStringLiteral("%1 秒").arg(v / 1000.0, 0, 'f', 2); }));
-    pinch->addWidget(textLabel(QStringLiteral("「拡大率を元に戻す」は Ctrl+0 を送ります。ブラウザーやファイルマネージャーでは元の大きさに戻りますが、"
-                                              "アプリによっては別の操作になります。"), true));
-    p->addWidget(card(QStringLiteral("ピンチ"),
-                      QStringLiteral("2 本指を広げると拡大、つまむと縮小します（Ctrl + ホイールとして送ります。ブラウザーなどで使えます）。"), pinch));
+    pinch->addWidget(new QLabel(QStringLiteral("Интервал двойного тапа")));
+    pinch->addWidget(sliderRow(QStringLiteral("DoubleTapInterval"), QStringLiteral("Быстрый тап"), QStringLiteral("Можно медленно"),
+                               [](int v) { return QStringLiteral("%1 с").arg(v / 1000.0, 0, 'f', 2); }));
+    pinch->addWidget(textLabel(QStringLiteral("«Сброс масштаба» отправляет Ctrl+0. В браузере и файловом менеджере масштаб вернётся к исходному, но"
+                                              "В некоторых приложениях действие будет другим."), true));
+    p->addWidget(card(QStringLiteral("Пинч"),
+                      QStringLiteral("Разведение двух пальцев — увеличение, сведение — уменьшение (отправляется как Ctrl + колесо, работает в браузере и т.п.)."), pinch));
     p->addStretch(1);
 }
 
 void SettingsWindow::clickPage()
 {
-    QVBoxLayout *p = newPage(QStringLiteral("クリック"), QStringLiteral("クリックと Force Touch"),
-                             QStringLiteral("1 本指で押し込むと左クリック、2 本指で押し込むと右クリックです。"));
+    QVBoxLayout *p = newPage(QStringLiteral("Клик"), QStringLiteral("Клик и Force Touch"),
+                             QStringLiteral("Продавливание одним пальцем — левый клик, двумя — правый."));
 
     auto *force = new QVBoxLayout;
-    force->addWidget(toggle(QStringLiteral("Force Touch を使う"), QStringLiteral("ForceTouch")));
-    force->addWidget(new QLabel(QStringLiteral("発動に必要な押し込みの強さ")));
-    force->addWidget(sliderRow(QStringLiteral("ForceThreshold"), QStringLiteral("軽く"), QStringLiteral("強く"), plain));
+    force->addWidget(toggle(QStringLiteral("Использовать Force Touch"), QStringLiteral("ForceTouch")));
+    force->addWidget(new QLabel(QStringLiteral("Сила нажатия для срабатывания")));
+    force->addWidget(sliderRow(QStringLiteral("ForceThreshold"), QStringLiteral("Легко"), QStringLiteral("Сильно"), plain));
     auto *assign = new QHBoxLayout;
-    assign->addWidget(new QLabel(QStringLiteral("強く押し込んだときの操作")), 1);
+    assign->addWidget(new QLabel(QStringLiteral("Действие при сильном нажатии")), 1);
     assign->addWidget(actionPicker(QStringLiteral("ForceAction")));
     force->addLayout(assign);
     p->addWidget(card(QStringLiteral("Force Touch"),
-                      QStringLiteral("1 本指で押した直後に強く押し込むと、振動を返して割り当てた操作をします。"
-                                     "見極めのため、普通のクリックの確定が最大 0.15 秒遅れます。"
-                                     "押したまま指を動かすとドラッグになり、Force Touch にはなりません。"), force));
+                      QStringLiteral("Нажмите одним пальцем и сразу продавите сильнее — трекпад даст отклик и выполнит назначенное действие."
+                                     "Для распознавания обычный клик подтверждается с задержкой до 0,15 с."
+                                     "Если, нажав, вести палец — это перетаскивание, а не Force Touch."), force));
     p->addStretch(1);
 }
 
 void SettingsWindow::hapticPage()
 {
-    QVBoxLayout *p = newPage(QStringLiteral("振動"), QStringLiteral("振動"),
-                             QStringLiteral("Force Touch が成立したときに返す振動の手応えです。上限は、公開情報で安全とされる範囲に抑えてあります。"));
+    QVBoxLayout *p = newPage(QStringLiteral("Вибрация"), QStringLiteral("Вибрация"),
+                             QStringLiteral("Отклик вибрации при срабатывании Force Touch. Верхний предел ограничен безопасным по открытым данным диапазоном."));
 
     auto *feel = new QVBoxLayout;
-    feel->addWidget(new QLabel(QStringLiteral("強さ")));
-    feel->addWidget(sliderRow(QStringLiteral("HapticStrength"), QStringLiteral("弱い"), QStringLiteral("強い"), plain));
-    feel->addWidget(new QLabel(QStringLiteral("鋭さ（振動の質）")));
-    feel->addWidget(sliderRow(QStringLiteral("HapticSharpness"), QStringLiteral("柔らかい"), QStringLiteral("鋭い"), plain));
-    feel->addWidget(new QLabel(QStringLiteral("重さ")));
-    feel->addWidget(sliderRow(QStringLiteral("HapticDepth"), QStringLiteral("軽い"), QStringLiteral("重い"), plain));
+    feel->addWidget(new QLabel(QStringLiteral("Сила")));
+    feel->addWidget(sliderRow(QStringLiteral("HapticStrength"), QStringLiteral("Слабо"), QStringLiteral("Сильно"), plain));
+    feel->addWidget(new QLabel(QStringLiteral("Резкость (характер вибрации)")));
+    feel->addWidget(sliderRow(QStringLiteral("HapticSharpness"), QStringLiteral("Мягко"), QStringLiteral("Резко"), plain));
+    feel->addWidget(new QLabel(QStringLiteral("Вес")));
+    feel->addWidget(sliderRow(QStringLiteral("HapticDepth"), QStringLiteral("Легко"), QStringLiteral("Тяжело"), plain));
 
     auto *buttons = new QHBoxLayout;
-    auto *test = new QPushButton(QStringLiteral("試す"));
-    auto *reset = new QPushButton(QStringLiteral("既定に戻す"));
+    auto *test = new QPushButton(QStringLiteral("Проверить"));
+    auto *reset = new QPushButton(QStringLiteral("Сбросить"));
     auto *result = new QLabel;
     buttons->addWidget(test);
     buttons->addWidget(reset);
@@ -277,29 +277,29 @@ void SettingsWindow::hapticPage()
     connect(test, &QPushButton::clicked, this, [this, result] {
         const bool ok = m_client.haptic(m_cfg.getInt(QStringLiteral("HapticStrength")), m_cfg.getInt(QStringLiteral("HapticSharpness")),
                                         m_cfg.getInt(QStringLiteral("HapticDepth")));
-        result->setText(ok ? QStringLiteral("振動を送りました。")
-                           : (m_client.status().running ? QStringLiteral("鳴らせませんでした（接続されているか、少し間をあけて試してください）。")
-                                                        : QStringLiteral("常駐アプリが動いていません。")));
+        result->setText(ok ? QStringLiteral("Вибрация отправлена.")
+                           : (m_client.status().running ? QStringLiteral("Не удалось воспроизвести (проверьте подключение и повторите через пару секунд).")
+                                                        : QStringLiteral("Фоновая программа не запущена.")));
     });
     connect(reset, &QPushButton::clicked, this, [this] {
         for (const char *n : { "HapticStrength", "HapticSharpness", "HapticDepth" }) m_resetters[QString::fromLatin1(n)]();
     });
-    p->addWidget(card(QStringLiteral("Force Touch の振動"), QStringLiteral("「試す」でトラックパッドが振動します。指を軽く置いて確かめてください。"), feel));
+    p->addWidget(card(QStringLiteral("Вибрация Force Touch"), QStringLiteral("«Проверить» заставит трекпад вибрировать. Держите палец легко на поверхности."), feel));
     p->addStretch(1);
 }
 
 void SettingsWindow::gesturePage()
 {
-    QVBoxLayout *p = newPage(QStringLiteral("ジェスチャー"), QStringLiteral("ジェスチャー"),
-                             QStringLiteral("3 本・4 本の指で払う操作に、好きな操作を割り当てます。約 1cm 払うと 1 回発動します。"));
+    QVBoxLayout *p = newPage(QStringLiteral("Жесты"), QStringLiteral("Жесты"),
+                             QStringLiteral("На жесты тремя и четырьмя пальцами можно назначить любые действия. Один свайп примерно на 1 см — одно срабатывание."));
 
     auto *onoff = new QVBoxLayout;
-    onoff->addWidget(toggle(QStringLiteral("3・4本指ジェスチャーを使う"), QStringLiteral("Gestures")));
-    p->addWidget(card(QStringLiteral("ジェスチャー"), QString(), onoff));
+    onoff->addWidget(toggle(QStringLiteral("Жесты 3 и 4 пальцами"), QStringLiteral("Gestures")));
+    p->addWidget(card(QStringLiteral("Жесты"), QString(), onoff));
 
     const QStringList dirs = { QStringLiteral("Left"), QStringLiteral("Right"), QStringLiteral("Up"), QStringLiteral("Down") };
-    const QStringList dirNames = { QStringLiteral("← 左へ払う"), QStringLiteral("→ 右へ払う"), QStringLiteral("↑ 上（奥）へ払う"),
-                                   QStringLiteral("↓ 下（手前）へ払う") };
+    const QStringList dirNames = { QStringLiteral("← Свайп влево"), QStringLiteral("→ Свайп вправо"), QStringLiteral("↑ Свайп вверх (от себя)"),
+                                   QStringLiteral("↓ Свайп вниз (к себе)") };
     for (int fingers = 3; fingers <= 4; fingers++) {
         auto *g = new QGridLayout;
         g->setColumnStretch(0, 1);
@@ -307,9 +307,9 @@ void SettingsWindow::gesturePage()
             g->addWidget(new QLabel(dirNames[d]), d, 0);
             g->addWidget(actionPicker(QStringLiteral("Swipe%1%2").arg(fingers).arg(dirs[d])), d, 1);
         }
-        p->addWidget(card(QStringLiteral("%1 本指").arg(fingers),
-                          fingers == 3 ? QStringLiteral("既定: 左右で仮想デスクトップ、上でタスクビュー、下でデスクトップの表示（Mac に近い割り当て）")
-                                       : QStringLiteral("既定: 左右で直前のアプリに切り替え、上でランチャー。下は空けてあります。"),
+        p->addWidget(card(QStringLiteral("%1 пал.").arg(fingers),
+                          fingers == 3 ? QStringLiteral("По умолчанию: влево/вправо — рабочие столы, вверх — обзор задач, вниз — показать рабочий стол (как в Mac)")
+                                       : QStringLiteral("По умолчанию: влево/вправо — переключение приложений, вверх — лаунчер, вниз свободно."),
                           g));
     }
     p->addStretch(1);
@@ -318,9 +318,9 @@ void SettingsWindow::gesturePage()
 // 操作ごとに送るキーを変える（Linux だけ）。空にすると既定（プロファイルの表）に戻る
 void SettingsWindow::keysPage()
 {
-    QVBoxLayout *p = newPage(QStringLiteral("操作のキー"), QStringLiteral("操作のキー"),
-                             QStringLiteral("操作を実行するときに送るキーを変えます。空にすると既定に戻ります。"
-                                            "書き方は ctrl+alt+right のように + でつなぐか、exec:コマンド で外部のコマンドを実行します。"));
+    QVBoxLayout *p = newPage(QStringLiteral("Клавиши действий"), QStringLiteral("Клавиши действий"),
+                             QStringLiteral("Меняет клавиши, отправляемые при действии. Пустое поле — значение по умолчанию."
+                                            "Пишите через + (ctrl+alt+right) или exec:команда для внешней команды."));
     auto *g = new QGridLayout;
     g->setColumnStretch(1, 1);
     int row = 0;
@@ -332,7 +332,7 @@ void SettingsWindow::keysPage()
         connect(edit, &QLineEdit::textChanged, this, [=](const QString &text) {
             const bool valid = text.trimmed().isEmpty() || Gui::isValidBinding(text);
             edit->setStyleSheet(valid ? QString() : QStringLiteral("color: #c5221f;"));
-            edit->setToolTip(valid ? QString() : QStringLiteral("書き方が正しくありません（例: ctrl+alt+right、exec:notify-send hi）"));
+            edit->setToolTip(valid ? QString() : QStringLiteral("Неверный формат (пример: ctrl+alt+right, exec:notify-send hi)"));
             if (!valid) return; // 正しくなるまで保存しない
             m_cfg.setBinding(name, text);
             scheduleSave();
@@ -342,8 +342,8 @@ void SettingsWindow::keysPage()
         g->addWidget(edit, row, 1);
         row++;
     }
-    p->addWidget(card(QStringLiteral("キーの割り当て"),
-                      QStringLiteral("使えるキー: ctrl alt shift super、a-z、0-9、f1-f12、left right up down、tab escape return space、"
+    p->addWidget(card(QStringLiteral("Назначение клавиш"),
+                      QStringLiteral("Доступные клавиши: ctrl alt shift super, a-z, 0-9, f1-f12, left right up down, tab escape return space,"
                                      "pageup pagedown home end、playpause back forward"), g));
     p->addStretch(1);
 }
@@ -352,14 +352,14 @@ void SettingsWindow::keysPage()
 
 void SettingsWindow::launcherPage()
 {
-    QVBoxLayout *p = newPage(QStringLiteral("ランチャー"), QStringLiteral("ランチャー"),
-                             QStringLiteral("4 本指で上（奥）へ払うと、画面の中央に一覧が開きます。クリックするか、文字を打って絞り込み、"
-                                            "矢印キーと Enter で起動します。払う向きはジェスチャーのページで変えられます。"));
+    QVBoxLayout *p = newPage(QStringLiteral("Лаунчер"), QStringLiteral("Лаунчер"),
+                             QStringLiteral("Свайп четырьмя пальцами вверх открывает список в центре экрана. Выберите мышью или начните печатать для фильтра,"
+                                            "Запуск стрелками и Enter. Направление свайпа меняется на странице жестов."));
 
     auto *browser = new QVBoxLayout;
     const Gui::LauncherItem found = defaultBrowserItem();
-    auto *check = new QCheckBox(!found.target.isEmpty() ? QStringLiteral("既定のブラウザー（") + found.name + QStringLiteral("）を先頭に出す")
-                                                        : QStringLiteral("既定のブラウザーを先頭に出す"));
+    auto *check = new QCheckBox(!found.target.isEmpty() ? QStringLiteral("Браузер по умолчанию (") + found.name + QStringLiteral(") показывать первым")
+                                                        : QStringLiteral("Показывать браузер по умолчанию первым"));
     check->setChecked(m_showBrowser);
     connect(check, &QCheckBox::toggled, this, [this](bool on) {
         m_showBrowser = on;
@@ -368,23 +368,23 @@ void SettingsWindow::launcherPage()
     m_resetters[QStringLiteral("LauncherBrowser")] = [check] { check->setChecked(true); };
     browser->addWidget(check);
     browser->addWidget(textLabel(!found.target.isEmpty()
-                                     ? QStringLiteral("登録したものとは別に、いちばん前に出します。デスクトップの既定のブラウザーを変えると、ここも変わります。")
-                                     : QStringLiteral("既定のブラウザーが見つかりません（デスクトップの設定の「既定のアプリ」で選べます）。"), true));
-    auto *tryIt = new QPushButton(QStringLiteral("ランチャーを開いてみる"));
+                                     ? QStringLiteral("Показывается первым, отдельно от добавленных. Меняется вместе с системным браузером по умолчанию.")
+                                     : QStringLiteral("Браузер по умолчанию не найден (задаётся в настройках системы, «Приложения по умолчанию»)."), true));
+    auto *tryIt = new QPushButton(QStringLiteral("Открыть лаунчер"));
     connect(tryIt, &QPushButton::clicked, this, [this] { emit launcherRequested(); });
     browser->addWidget(tryIt, 0, Qt::AlignLeft);
-    p->addWidget(card(QStringLiteral("既定のブラウザー"), QString(), browser));
+    p->addWidget(card(QStringLiteral("Браузер по умолчанию"), QString(), browser));
 
     auto *items = new QVBoxLayout;
     items->addWidget(launcherEditor());
-    p->addWidget(card(QStringLiteral("並べるもの"), QStringLiteral("既定のブラウザーの後に、上から順に並びます。名前と対象は下の欄で変えられます。"), items));
+    p->addWidget(card(QStringLiteral("Элементы"), QStringLiteral("Идут после браузера по умолчанию, сверху вниз. Имя и цель меняются в полях ниже."), items));
     p->addStretch(1);
 }
 
 void SettingsWindow::saveLauncher()
 {
     if (!Gui::saveLauncherItems(Gui::launcherConfPath(), m_items, m_showBrowser)) {
-        m_footer->setText(QStringLiteral("ランチャーの設定を保存できませんでした。"));
+        m_footer->setText(QStringLiteral("Не удалось сохранить настройки лаунчера."));
     }
 }
 
@@ -393,7 +393,7 @@ void SettingsWindow::refreshLauncherList(int select)
     m_loading = true;
     m_launchList->clear();
     for (const Gui::LauncherItem &it : m_items) {
-        auto *w = new QListWidgetItem(launcherIcon(it), (it.name.isEmpty() ? QStringLiteral("（名前なし）") : it.name) + QLatin1Char('\n') + it.target);
+        auto *w = new QListWidgetItem(launcherIcon(it), (it.name.isEmpty() ? QStringLiteral("(без имени)") : it.name) + QLatin1Char('\n') + it.target);
         m_launchList->addItem(w);
     }
     m_launchList->setCurrentRow(qMin(select, m_items.size() - 1));
@@ -440,14 +440,14 @@ QWidget *SettingsWindow::launcherEditor()
         row->addWidget(b);
         return b;
     };
-    QPushButton *addApp = button(add, QStringLiteral("アプリを追加…"));
-    QPushButton *addFolder = button(add, QStringLiteral("フォルダーを追加…"));
-    QPushButton *addUrl = button(add, QStringLiteral("URL を追加…"));
-    QPushButton *addCommand = button(add, QStringLiteral("コマンドを追加…"));
+    QPushButton *addApp = button(add, QStringLiteral("Добавить приложение…"));
+    QPushButton *addFolder = button(add, QStringLiteral("Добавить папку…"));
+    QPushButton *addUrl = button(add, QStringLiteral("Добавить URL…"));
+    QPushButton *addCommand = button(add, QStringLiteral("Добавить команду…"));
     add->addStretch(1);
-    QPushButton *up = button(order, QStringLiteral("↑ 上へ"));
-    QPushButton *down = button(order, QStringLiteral("↓ 下へ"));
-    QPushButton *del = button(order, QStringLiteral("削除"));
+    QPushButton *up = button(order, QStringLiteral("↑ Вверх"));
+    QPushButton *down = button(order, QStringLiteral("↓ Вниз"));
+    QPushButton *del = button(order, QStringLiteral("Удалить"));
     order->addStretch(1);
     editor->addLayout(add);
     editor->addLayout(order);
@@ -455,9 +455,9 @@ QWidget *SettingsWindow::launcherEditor()
     auto *detail = new QGridLayout;
     m_nameEdit = new QLineEdit;
     m_targetEdit = new QLineEdit;
-    detail->addWidget(new QLabel(QStringLiteral("名前")), 0, 0);
+    detail->addWidget(new QLabel(QStringLiteral("Имя")), 0, 0);
     detail->addWidget(m_nameEdit, 0, 1);
-    detail->addWidget(new QLabel(QStringLiteral("対象")), 1, 0);
+    detail->addWidget(new QLabel(QStringLiteral("Цель")), 1, 0);
     detail->addWidget(m_targetEdit, 1, 1);
     detail->setColumnStretch(1, 1);
     editor->addLayout(detail);
@@ -465,7 +465,7 @@ QWidget *SettingsWindow::launcherEditor()
     auto updateRow = [this](int i) {
         QListWidgetItem *w = m_launchList->item(i);
         if (!w) return;
-        w->setText((m_items[i].name.isEmpty() ? QStringLiteral("（名前なし）") : m_items[i].name) + QLatin1Char('\n') + m_items[i].target);
+        w->setText((m_items[i].name.isEmpty() ? QStringLiteral("(без имени)") : m_items[i].name) + QLatin1Char('\n') + m_items[i].target);
         w->setIcon(launcherIcon(m_items[i]));
     };
     connect(m_launchList, &QListWidget::currentRowChanged, this, [this] {
@@ -488,27 +488,27 @@ QWidget *SettingsWindow::launcherEditor()
     });
 
     connect(addApp, &QPushButton::clicked, this, [this] {
-        const QStringList files = QFileDialog::getOpenFileNames(this, QStringLiteral("ランチャーに追加するアプリ"),
+        const QStringList files = QFileDialog::getOpenFileNames(this, QStringLiteral("Приложения в лаунчере"),
                                                                 QStringLiteral("/usr/share/applications"),
-                                                                QStringLiteral("アプリ (*.desktop);;すべてのファイル (*)"));
+                                                                QStringLiteral("Приложения (*.desktop);;Все файлы (*)"));
         for (const QString &f : files) addLauncherItem(QStringLiteral("app"), f);
     });
     connect(addFolder, &QPushButton::clicked, this, [this] {
-        const QString d = QFileDialog::getExistingDirectory(this, QStringLiteral("ランチャーに追加するフォルダー"));
+        const QString d = QFileDialog::getExistingDirectory(this, QStringLiteral("Папки в лаунчере"));
         if (!d.isEmpty()) addLauncherItem(QStringLiteral("folder"), d);
     });
     connect(addUrl, &QPushButton::clicked, this, [this] {
-        QString u = QInputDialog::getText(this, QStringLiteral("URL を追加"), QStringLiteral("URL")).trimmed();
+        QString u = QInputDialog::getText(this, QStringLiteral("Добавить URL"), QStringLiteral("URL")).trimmed();
         if (u.isEmpty()) return;
         if (!Gui::looksLikeUrl(u) && u.contains(QLatin1Char('.')) && !u.contains(QLatin1Char(' '))) u = QStringLiteral("https://") + u;
         if (!Gui::looksLikeUrl(u)) {
-            QMessageBox::warning(this, QStringLiteral("MAGITRA 設定"), QStringLiteral("https:// で始まる URL を入れてください"));
+            QMessageBox::warning(this, QStringLiteral("Настройки MAGITRA"), QStringLiteral("Введите URL, начинающийся с https://"));
             return;
         }
         addLauncherItem(QStringLiteral("url"), u);
     });
     connect(addCommand, &QPushButton::clicked, this, [this] {
-        const QString c = QInputDialog::getText(this, QStringLiteral("コマンドを追加"), QStringLiteral("実行するコマンド")).trimmed();
+        const QString c = QInputDialog::getText(this, QStringLiteral("Добавить команду"), QStringLiteral("Команда")).trimmed();
         if (!c.isEmpty()) addLauncherItem(QStringLiteral("command"), c);
     });
     connect(up, &QPushButton::clicked, this, [this] {
@@ -541,7 +541,7 @@ QWidget *SettingsWindow::launcherEditor()
 
 void SettingsWindow::generalPage()
 {
-    QVBoxLayout *p = newPage(QStringLiteral("全般"), QStringLiteral("全般"), QString());
+    QVBoxLayout *p = newPage(QStringLiteral("Общие"), QStringLiteral("Общие"), QString());
 
     auto *agent = new QVBoxLayout;
     m_agentStatus = new QLabel;
@@ -549,19 +549,19 @@ void SettingsWindow::generalPage()
     f.setBold(true);
     m_agentStatus->setFont(f);
     agent->addWidget(m_agentStatus);
-    p->addWidget(card(QStringLiteral("常駐アプリ"), QStringLiteral("トラックパッドの入力を受け取って動かすプログラム（magitrad）です。"), agent));
+    p->addWidget(card(QStringLiteral("Фоновая программа"), QStringLiteral("Служба (magitrad), которая принимает ввод с трекпада и управляет указателем."), agent));
 
     auto *reset = new QVBoxLayout;
-    auto *resetAllButton = new QPushButton(QStringLiteral("すべての設定を既定に戻す"));
+    auto *resetAllButton = new QPushButton(QStringLiteral("Сбросить все настройки"));
     reset->addWidget(resetAllButton, 0, Qt::AlignLeft);
     connect(resetAllButton, &QPushButton::clicked, this, [this] { resetAll(); });
-    p->addWidget(card(QStringLiteral("リセット"), QString(), reset));
+    p->addWidget(card(QStringLiteral("Сброс"), QString(), reset));
     p->addStretch(1);
 }
 
 void SettingsWindow::updateAgentStatus()
 {
-    m_agentStatus->setText(m_client.status().running ? QStringLiteral("● 動作中") : QStringLiteral("○ 停止中"));
+    m_agentStatus->setText(m_client.status().running ? QStringLiteral("● Работает") : QStringLiteral("○ Остановлено"));
 }
 
 // ---- 保存 ----
@@ -577,19 +577,19 @@ void SettingsWindow::saveNow()
         m_footer->setText(QString::fromUtf8(kFooterText));
         m_client.sendConfig();
     } else {
-        m_footer->setText(QStringLiteral("設定を保存できませんでした。"));
+        m_footer->setText(QStringLiteral("Не удалось сохранить настройки."));
     }
 }
 
 void SettingsWindow::resetAll()
 {
-    if (QMessageBox::question(this, QStringLiteral("MAGITRA 設定"),
-                              QStringLiteral("ポインター・クリック・振動・ジェスチャーの設定をすべて既定に戻します。よろしいですか？"),
+    if (QMessageBox::question(this, QStringLiteral("Настройки MAGITRA"),
+                              QStringLiteral("Сбросить все настройки указателя, кликов, вибрации и жестов?"),
                               QMessageBox::Ok | QMessageBox::Cancel) != QMessageBox::Ok) {
         return;
     }
     for (auto it = m_resetters.constBegin(); it != m_resetters.constEnd(); ++it) it.value()();
     m_cfg.resetAll(); // 画面を戻したときに書き込まれた既定値も消す
     scheduleSave();
-    m_footer->setText(QStringLiteral("すべての設定を既定に戻しました。"));
+    m_footer->setText(QStringLiteral("Все настройки сброшены к значениям по умолчанию."));
 }
